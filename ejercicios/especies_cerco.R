@@ -49,6 +49,14 @@ NV_ps[, tipo := fifelse(FAO == "PIL", "sardina", "acompañante")]
 length(mareas_ps)
 NV_ps[, .(kg = sum(TOTAL_KILOS), mareas = uniqueN(FT_REF)), by = .(FAO, NOMBRE_ESPECIE, tipo)]
 
+# --- Guardar la base de mareas de cerco con sus especies ----------------------
+# Una fila por especie y marea de cerco: barco, fecha, arte (ARTE y LE_MET4),
+# especie (FAO, NOMBRE_ESPECIE), kilos, euros, año, mes y tipo (sardina / acompañante)
+NV_ps[, LE_MET4 := "PS"]
+write_fst(NV_ps, "outputs/NV_especies_cerco_2021_2024.fst", compress = 75)
+# Para abrirla en Excel, también en CSV:
+# fwrite(NV_ps, "outputs/NV_especies_cerco_2021_2024.csv")
+
 # --- 3. Composición de la captura --------------------------------------------
 # Por año
 comp_anual <- NV_ps[, .(kg = sum(TOTAL_KILOS)), by = .(ANYO, NOMBRE_ESPECIE)]
@@ -156,3 +164,12 @@ ggplot(serie[tipo == "acompañante"], aes(fecha, pct, colour = NOMBRE_ESPECIE)) 
   labs(x = NULL, y = "% de la captura mensual (kg)", colour = "Especie") +
   theme_bw()
 
+
+# plot. con todas
+
+ggplot(serie, aes(fecha, pct, colour = NOMBRE_ESPECIE)) +
+  geom_line() +
+  geom_point(size = 1) +
+  #facet_wrap(~ NOMBRE_ESPECIE, ncol = 1, scales = "free_y") +
+  labs(x = NULL, y = "% de la captura mensual (kg)") +
+  theme_bw()

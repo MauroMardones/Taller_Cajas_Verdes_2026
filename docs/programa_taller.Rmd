@@ -1,0 +1,114 @@
+---
+title: "Esfuerzo pesquero con cajas verdes y notas de venta: flujo de trabajo en R"
+subtitle: "Programa del taller"
+author:
+  - "Instructores: Ángela y Mauricio Mardones Inostroza"
+  - "Instituto Español de Oceanografía (IEO-CSIC), Centro Oceanográfico de Cádiz"
+date: "Taller 2026 · 09:00 a 14:00"
+output:
+  word_document:
+    toc: false
+    reference_docx: reference_tnr.docx
+    highlight: null
+bibliography: references.bib
+nocite: '@*'
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+# Muestra el nombre del chunk encima del código
+knitr::knit_hooks$set(source = function(x, options) {
+  paste0("\n\n**Chunk:** `", options$label, "`\n\n```r\n", paste(x, collapse = "\n"), "\n```\n\n")
+})
+```
+
+# Presentación
+
+## Antecedentes
+
+La flota artesanal andaluza lleva cajas verdes, un sistema de localización GPS-GPRS que transmite cada pocos minutos la posición, la velocidad y el rumbo de cada embarcación. Las notas de venta registran, para cada barco y día, el arte declarado y las especies vendidas, con su peso y su valor. Ninguna de las dos fuentes por separado permite saber dónde y con qué arte se pesca: las cajas verdes no dicen el arte y las notas de venta no dicen la posición.
+
+Al unir ambas fuentes por barco y día se puede asignar un arte a cada posición, identificar cuándo el barco está pescando y calcular el esfuerzo pesquero (horas de pesca) de forma espacialmente explícita. Esta información es la base para describir la huella de las pesquerías artesanales, estimar indicadores espaciales (caladeros principales, centro de gravedad, CPUE) y aportar datos a grupos como ICES WGSFD o a la Estrategia Marina.
+
+En el taller se trabaja con **datos simulados** que reproducen el formato de los ficheros de la Junta de Andalucía. Los scripts son los mismos que se aplican a los datos reales del Golfo de Cádiz.
+
+## Objetivos
+
+1. Leer y depurar datos de cajas verdes: duplicados, posiciones en puerto, intervalo entre pings, velocidad y rumbo calculados.
+2. Unir las cajas verdes con las notas de venta y asignar un arte (código DCF) a cada marea.
+3. Identificar el estado de pesca con filtros de velocidad por arte y, para el cerco, con un algoritmo basado en el rumbo y la duración de las operaciones.
+4. Calcular el esfuerzo pesquero en una grilla con código C-square y representarlo en mapas.
+5. Obtener indicadores espaciales: CPUE nominal, caladeros principales, centro de gravedad y composición de especies.
+6. Exportar los resultados en formatos espaciales estándar (GeoPackage).
+
+# Programa
+
+| Hora | Tema | Conceptos |
+|:------|:--------|:----------------------------|
+| 09:00–09:20 | Presentación | Antecedentes, objetivos, datos de cajas verdes y notas de venta, flujo de trabajo |
+| 09:20–09:35 | Preparación | Instalación y carga de paquetes, proyecto de RStudio, generación de los datos simulados |
+| 09:35–10:30 | Cajas verdes | Lectura de ficheros, recorte espacial, duplicados, pings en puerto (polígonos de puertos), intervalo entre pings, velocidad y rumbo calculados, marea (barco + día) |
+| 10:30–11:00 | Pausa | |
+| 11:00–11:30 | Notas de venta y cruce | Estructura de las notas de venta, arte dominante por marea, códigos de arte DCF, unión por barco y día, qué se pierde en el cruce |
+| 11:30–12:00 | Estado de pesca y esfuerzo | Distribución de velocidades por arte, umbrales de pesca, grilla y código C-square, horas de pesca |
+| 12:00–13:40 | Ejercicios | Análisis exploratorio de cajas verdes, notas de venta y datos cruzados; mapas de esfuerzo por arte y año y tracks de mareas; identificación de lances de cerco (giro, velocidad y duración); CPUE nominal por marea y por celda; caladeros principales (75 % y 90 %); centro de gravedad del esfuerzo; especies acompañantes del cerco; exportación de la grilla a GeoPackage |
+| 13:40–14:00 | Cierre | Aplicación a datos reales, limitaciones del método, discusión y dudas |
+
+# Requisitos técnicos
+
+Conviene preparar el ordenador **antes del taller**: algunos paquetes tardan en instalarse.
+
+- **R** 4.3 o superior (recomendada la última versión): <https://cran.r-project.org>
+- **RStudio Desktop** 2023.06 o superior: <https://posit.co/download/rstudio-desktop/>
+- Ordenador con al menos **8 GB de RAM** y **1 GB libre** en disco (datos simulados y salidas intermedias).
+- Conexión a internet para instalar los paquetes y descargar el material.
+
+## Paquetes
+
+Al inicio del taller se instalan automáticamente los paquetes que falten. Conviene tenerlos instalados de antemano:
+
+```{r instalar_paquetes, echo = TRUE, eval = FALSE}
+paquetes <- c("data.table", "fst", "tidyverse", "lubridate", "geosphere",
+              "readxl", "writexl", "sf", "rnaturalearth", "rnaturalearthdata",
+              "rmarkdown")
+
+# Instalar solo los que no están
+faltan <- paquetes[!paquetes %in% rownames(installed.packages())]
+if (length(faltan) > 0) install.packages(faltan)
+
+# rnaturalearthhires no está en CRAN: se instala desde rOpenSci
+if (!"rnaturalearthhires" %in% rownames(installed.packages()))
+  install.packages("rnaturalearthhires", repos = "https://ropensci.r-universe.dev")
+```
+
+
+| Paquete | Uso en el taller |
+|:--------|:------------------|
+| `data.table` | Manejo de tablas grandes |
+| `fst` | Lectura y escritura rápida de las salidas intermedias |
+| `tidyverse` | Gráficos (`ggplot2`) y utilidades |
+| `lubridate` | Fechas y horas |
+| `geosphere` | Distancia y rumbo entre posiciones |
+| `readxl` | Lectura de las notas de venta (xlsx) |
+| `writexl` | Escritura de los datos simulados |
+| `sf` | Operaciones espaciales y exportación |
+| `rnaturalearth`, `rnaturalearthdata` | Línea de costa |
+| `rnaturalearthhires` | Línea de costa a escala fina (se instala desde rOpenSci, no desde CRAN) |
+| `rmarkdown` | Documentos y presentación |
+
+Los más pesados son `tidyverse`, `sf`, `fst` y `rnaturalearthhires`. Si alguno da error al instalarse, conviene avisar a los instructores antes del taller.
+
+# Material del taller
+
+Todo el material del taller (código, ejercicios, presentación y datos simulados) está en GitHub:
+
+<https://github.com/MauroMardones/Taller_Cajas_Verdes_2026>
+
+Se recomienda **descargar el material el mismo día del taller**, para trabajar con la versión más reciente, ya que puede haber ajustes de última hora. Los paquetes, en cambio, conviene instalarlos antes (ver Requisitos técnicos).
+
+Se puede descargar con el botón **Code > Download ZIP** o clonar con git, y se abre como proyecto de RStudio. Los datos simulados se generan al principio del taller; no hace falta traer datos propios.
+
+# Referencias
+
+::: {#refs}
+:::

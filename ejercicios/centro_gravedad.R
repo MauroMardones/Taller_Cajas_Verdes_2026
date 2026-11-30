@@ -82,3 +82,4 @@ ggplot(melt(cog, id.vars = c("LE_MET4", "ANYO"), measure.vars = c("lon_cog", "la
              labeller = labeller(variable = c(lon_cog = "Longitud", lat_cog = "Latitud"))) +
   labs(x = "Año", y = NULL) +
   theme_bw()
+

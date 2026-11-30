@@ -124,7 +124,7 @@ CV_NV[, SI_SPCA := as.numeric(SI_SPCA)]
 CV_fil <- CV_NV[
   (LE_MET4 == "DRB"  & SI_SPCA >= 0.1 & SI_SPCA <= 1.0) |
     (LE_MET4 == "HMD"  & SI_SPCA >= 1.5 & SI_SPCA <= 2.5) |
-    (LE_MET4 == "FPO"  & SI_SPCA >= 0.1 & SI_SPCA <= 0.3) |
+    (LE_MET4 == "FPO"  & SI_SPCA >= 0.1 & SI_SPCA <= 3) |
     #(LE_MET4 == "GN"   & SI_SPCA >= 0.1 & SI_SPCA <= 4.5) |
     (LE_MET4 == "GNS"  & SI_SPCA >= 0.1 & SI_SPCA <= 2.1) |
     #(LE_MET4 == "GTN"  & SI_SPCA >= 0.1 & SI_SPCA <= 2.0) |
@@ -133,8 +133,8 @@ CV_fil <- CV_NV[
     (LE_MET4 == "LLS"  & SI_SPCA >= 0.1 & SI_SPCA <= 2.5) |
     (LE_MET4 == "LLSX" & SI_SPCA >= 0.1 & SI_SPCA <= 2.5) |
     #(LE_MET4 == "LHP"  & SI_SPCA >= 0.1 & SI_SPCA <= 1.5) |
-    (LE_MET4 == "OTB"  & SI_SPCA >= 2.0 & SI_SPCA <= 4.5) |
-    (LE_MET4 == "PS"   & SI_SPCA >= 0.1 & SI_SPCA <= 1.6)
+    (LE_MET4 == "OTB"  & SI_SPCA >= 2.0 & SI_SPCA <= 4) |
+    (LE_MET4 == "PS"   & SI_SPCA >= 0.1 & SI_SPCA <= 2)
 ]
 
 message(sprintf("Pings en estado de pesca: %s", format(nrow(CV_fil), big.mark = ".")))

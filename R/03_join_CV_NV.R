@@ -20,6 +20,11 @@ years_nv <- 2021:2024
 ficheros_nv <- list.files(path_nv, pattern = "^[^~].*\\.xlsx$", full.names = TRUE)
 ficheros_nv                                  # comprobar qué se va a leer
 
+# Si las notas vienen en .txt (mismo contenido), usa esta línea en su lugar:
+# ficheros_nv <- list.files(path_nv, pattern = "\\.txt$", full.names = TRUE)
+# y dentro del bucle cambia read_xlsx() por fread() (ajusta sep y dec si hace falta):
+#   lista_nv[[i]] <- fread(ficheros_nv[i], sep = ";", dec = ".", encoding = "UTF-8")
+
 # --- 1. Lectura NV -------------------------------------------------------------
 message("Leyendo Notas de Venta...")
 
@@ -33,6 +38,9 @@ for (i in seq_along(ficheros_nv)) {
 
 NV_all <- rbindlist(lista_nv, use.names = TRUE, fill = TRUE)
 rm(lista_nv); gc()
+
+# Con .txt, FECHAVENTA llega como texto: conviértela según su formato, p. ej. dd/mm/aaaa
+# NV_all[, FECHAVENTA := as.Date(FECHAVENTA, format = "%d/%m/%Y")]
 
 # Año desde la fecha de venta
 NV_all[, ANYO_NV := as.integer(format(as.Date(FECHAVENTA), "%Y"))]

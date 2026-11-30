@@ -1,6 +1,7 @@
 # =============================================================================
 # 02_format_CV.R
 # Formateo de datos CV 2021-2024
+# - Eliminar pings en puerto (polígonos de puertos, shp)
 # - Código CFR desde CFPO
 # - Timestamp
 # - Velocidad recalculada (Haversine)
@@ -11,6 +12,9 @@
 library(data.table)
 library(geosphere)
 library(lubridate)
+library(sf)
+library(dplyr)
+library(ggplot2)
 
 # CV_all debe estar cargado desde 01_load_CV.R
 # o bien leer desde .fst:  CV_all <- fst::read_fst("outputs/CV_2021_2024_ZE.fst", as.data.table = TRUE)
@@ -18,6 +22,41 @@ library(lubridate)
 # --- 1. Renombrar columna con caracteres especiales -------------------------
 en_puerto_col <- grep("PUERTO|puerto", names(CV_all), value = TRUE)
 if (length(en_puerto_col) > 0) setnames(CV_all, en_puerto_col, "EN_PUERTO")
+
+# --- 1b. Eliminar pings en puerto con los polígonos de puertos (shp) ---------
+# Capas de puertos (Puertos del Estado y APPA) en data/shp_puertos/, en ETRS89 UTM 30N.
+# Cada puerto se convierte en su envolvente convexa, que incluye la dársena.
+sf_use_s2(FALSE)   # punto-en-polígono en coordenadas geográficas, más rápido
+
+puertos_estado <- st_read("data/shp_puertos/PuertosInteresEstado_ETRS89.shp", quiet = TRUE)
+puertos_appa   <- st_read("data/shp_puertos/PuertosAPPA_ETRS89.shp", quiet = TRUE)
+st_crs(puertos_estado)
+st_crs(puertos_appa)
+
+puertos <- rbind(puertos_appa[, "Nombre"], puertos_estado[, "Nombre"])
+puertos <- st_transform(puertos, crs = 4258)   # ETRS89 geográficas, como las cajas verdes
+rm(puertos_estado, puertos_appa)
+
+puertos <- puertos %>%
+  group_by(Nombre) %>%
+  summarise() %>%      # une los polígonos de cada puerto
+  st_convex_hull()     # envolvente convexa
+
+# Comprobar un puerto
+ggplot() + geom_sf(data = puertos[puertos$Nombre == "Puerto de Isla Cristina", ], fill = "black")
+
+# Pings como puntos sf (solo las coordenadas, para no duplicar toda la tabla)
+pts <- st_as_sf(CV_all[, .(LONGITUD, LATITUD)], coords = c("LONGITUD", "LATITUD"), crs = 4258)
+CV_all[, EN_PUERTO_SHP := lengths(st_within(pts, puertos)) > 0]
+rm(pts); gc()
+
+# Comparación con la columna de la caja (EN_PUERTO)
+print(CV_all[, .N, by = .(EN_PUERTO, EN_PUERTO_SHP)])
+
+message(sprintf("Filas iniciales: %s", format(nrow(CV_all), big.mark = ".")))
+CV_all <- CV_all[EN_PUERTO_SHP == FALSE]
+CV_all[, EN_PUERTO_SHP := NULL]
+message(sprintf("Pings en puerto eliminados, quedan: %s", format(nrow(CV_all), big.mark = ".")))
 
 # --- 2. Eliminar duplicados --------------------------------------------------
 message("Eliminando duplicados...")
@@ -86,6 +125,15 @@ CV_all[, FT_REF := paste0(
 CV_all <- na.omit(CV_all, cols = c("SI_SPCA", "SI_COG"))
 
 message(sprintf("Filas tras na.omit: %s", format(nrow(CV_all), big.mark = ".")))
+
+# --- 8b. (Opcional) Eliminar pings en puerto con la columna de la caja --------
+# Alternativa al paso 1b si no se dispone de los shp de puertos.
+# EN_PUERTO = 1 marca los pings que la propia caja verde registra en puerto.
+# Se hace después de calcular SI_TDIFF y SI_SPCA para no alterar el intervalo
+# entre pings de los que quedan. Descomenta para aplicarlo:
+# message(sprintf("Pings en puerto eliminados: %s",
+#                 format(CV_all[EN_PUERTO == 1, .N], big.mark = ".")))
+# CV_all <- CV_all[EN_PUERTO == 0]
 
 # --- 9. Renombrar columnas al estándar --------------------------------------
 setnames(CV_all,

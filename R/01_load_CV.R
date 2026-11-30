@@ -28,6 +28,10 @@ anyos   <- 2021:2024
 ficheros_cv <- list.files(path_cv, pattern = "\\.csv$", full.names = TRUE)
 ficheros_cv                                  # comprobar qué se va a leer
 
+# Si los ficheros vienen en .txt (mismo contenido), usa esta línea en su lugar:
+# ficheros_cv <- list.files(path_cv, pattern = "\\.txt$", full.names = TRUE)
+# y en fread() ajusta el separador si hace falta: sep = ";" o sep = "\t" (tabulador)
+
 # --- Lectura con filtro espacial inmediato ------------------------------------
 message("Leyendo Cajas Verdes...")
 

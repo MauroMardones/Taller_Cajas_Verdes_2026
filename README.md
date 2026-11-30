@@ -8,8 +8,9 @@ Instituto Español de Oceanografía (IEO-CSIC), Centro Oceanográfico de Cádiz.
 
 ## Requisitos
 
-- R ≥ 4.1 y RStudio
-- Paquetes: `R/00_paquetes.R` instala solo los que faltan y luego los carga todos
+- R ≥ 4.3 y RStudio Desktop ≥ 2023.06
+- Paquetes: `R/00_paquetes.R` instala solo los que faltan (incluido `rnaturalearthhires`, desde rOpenSci) y luego los carga todos
+- Ordenador con al menos 8 GB de RAM y ~1 GB libre en disco
 
 ## Cómo empezar
 
@@ -30,7 +31,7 @@ source("data/simular_datos.R")
 
 ```r
 source("R/01_load_CV.R")      # lectura de todos los CSV y recorte espacial
-source("R/02_format_CV.R")    # CFR, timestamp, velocidad, rumbo, marea (FT_REF)
+source("R/02_format_CV.R")    # pings en puerto (shp de puertos), CFR, timestamp, velocidad, rumbo, marea (FT_REF)
 source("R/03_join_CV_NV.R")   # notas de venta, arte dominante, LE_MET4
 source("R/04_effort_grid.R")  # selección de artes, estado de pesca, grilla 0.05°, C-square
 ```
@@ -42,19 +43,26 @@ source("R/04_effort_grid.R")  # selección de artes, estado de pesca, grilla 0.0
 | 03 | `outputs/CV_NV_2021_2024_ZE.fst` |
 | 04 | `outputs/esfuerzo_2021_2024.fst` |
 
-5. Ejercicios, cada uno después del paso del flujo que lo hace posible:
+5. Ejercicios. Ninguno depende de otro ejercicio; cada uno se corre después del paso del flujo cuyo fichero lee:
 
-```r
-source("ejercicios/exploratorio_cajas_verdes.R")  # después del 02: pings, barcos, mareas, Δt, velocidad
-source("ejercicios/exploratorio_notas_venta.R")   # en cualquier momento: artes, especies, kg, euros, precios
-source("ejercicios/exploratorio_cruce.R")         # después del 03: qué se pierde en el cruce, barcos, mareas y captura por arte
-source("ejercicios/mapas_esfuerzo.R")             # después del 04: track de una marea y esfuerzo por arte y año
-source("ejercicios/especies_cerco.R")             # después del 04: composición del cerco y especies acompañantes
-```
+| Ejercicio | Correr después de | Qué hace |
+|---|---|---|
+| `exploratorio_notas_venta.R` | cualquier momento | Artes declarados, especies, kg, euros y precios |
+| `exploratorio_cajas_verdes.R` | 02 | Pings, barcos y mareas por año, pings en puerto, Δt y velocidad |
+| `exploratorio_cruce.R` | 03 | Qué se pierde en el cruce; barcos, mareas, captura, duración y velocidad por arte |
+| `especies_cerco.R` | 03 | Composición de la captura del cerco y especies acompañantes; guarda `outputs/NV_especies_cerco_2021_2024.fst` |
+| `cpue_nominal.R` | 03 | CPUE nominal (kg/h) por marea y por celda |
+| `exportar_grilla.R` | 03 | Grilla a la resolución elegida con C-square y CFG, exportada a GeoPackage |
+| `mapas_esfuerzo.R` | 04 | Tracks de mareas y esfuerzo por arte y año |
+| `caladeros_principales.R` | 04 | Caladeros principales (CFG 75 % y 90 %), acumulado y por año |
+| `centro_gravedad.R` | 04 | Centro de gravedad del esfuerzo por arte y año |
+| `esquema_lance_cerco.R` | independiente | Esquema de un lance de cerco y algoritmo de identificación (giro, velocidad y duración) sobre una marea de ejemplo |
 
-Es mejor abrirlos y correrlos por bloques. En `mapas_esfuerzo.R` y `especies_cerco.R` se cambia el arte o la especie en una variable al principio de cada bloque.
+Es mejor abrirlos y correrlos por bloques. Casi todos empiezan con `artes_sel` para elegir uno o varios artes; en los mapas, el arte o la especie se cambian en una variable al principio de cada bloque.
 
-6. Presentación: `slides/taller.Rmd` (ioslides). Si no se ha corrido el flujo, las slides lo ejecutan al compilar.
+6. Documentos (`docs/`):
+   - `taller.Rmd`: presentación (ioslides). Si no se ha corrido el flujo, la ejecuta al compilar.
+   - `programa_taller.Rmd`: programa del taller en Word (usa `references.bib` y la plantilla `reference_tnr.docx`).
 
 ## Con datos reales
 
@@ -65,7 +73,9 @@ Los scripts 01 y 03 leen **todos los ficheros** de su carpeta, se llamen como se
 | `data/raw/cajas_verdes/` | `.csv` (uno o varios por año) | separador `;`, columnas `FECHA; HORA; CFPO; VELOCIDAD; LATITUD; LONGITUD; RUMBO; ¿EN PUERTO?`, fecha `dd/mm/aaaa` |
 | `data/raw/notas_venta/` | `.xlsx` (uno o varios por año) | columnas `ID_UDPROD, FECHAVENTA, ARTE, TOTAL_KILOS, TOTAL_EUROS` (y `FAO`, `NOMBRE_ESPECIE` para `especies_cerco.R`) |
 
-y ajustar los años en `anyos` (01) y `years_nv` (03).
+y ajustar los años en `anyos` (01) y `years_nv` (03). Si los ficheros vienen en `.txt`, el 01 y el 03 tienen líneas comentadas para leerlos.
+
+El filtro de pings en puerto del 02 usa los polígonos de `data/shp_puertos/` (Puertos del Estado y APPA). Como alternativa, el 02 tiene comentado el filtro por la columna `¿EN PUERTO?` de la caja.
 
 ## Estructura
 
@@ -77,6 +87,7 @@ Taller_Cajas_Verdes_2026/
 ├── data/
 │   ├── simular_datos.R          # genera los datos simulados
 │   ├── flota_simulada.csv       # (generado) barcos simulados y su arte
+│   ├── shp_puertos/             # polígonos de puertos (Puertos del Estado y APPA)
 │   └── raw/                     # (generado) no se versiona
 │       ├── cajas_verdes/
 │       └── notas_venta/
@@ -91,8 +102,17 @@ Taller_Cajas_Verdes_2026/
 │   ├── exploratorio_notas_venta.R
 │   ├── exploratorio_cruce.R
 │   ├── mapas_esfuerzo.R
-│   └── especies_cerco.R
-├── slides/taller.Rmd
+│   ├── especies_cerco.R
+│   ├── cpue_nominal.R
+│   ├── caladeros_principales.R
+│   ├── centro_gravedad.R
+│   ├── exportar_grilla.R
+│   └── esquema_lance_cerco.R
+├── docs/
+│   ├── taller.Rmd               # presentación
+│   ├── programa_taller.Rmd      # programa (Word)
+│   ├── references.bib
+│   └── reference_tnr.docx       # plantilla de Word
 ├── outputs/                     # (generado) no se versiona
 └── figs/                        # (generado) no se versiona
 ```
@@ -135,6 +155,7 @@ Para trabajar con uno o varios artes, editar `artes_sel` al principio del 04.
 Los scripts `R/01–04` son los del proyecto HUMUH (análisis espacio-temporal del esfuerzo multi-flota en el Golfo de Cádiz), commit `80a0fe4`. Cambios:
 
 - 01 y 03: leen todos los ficheros de la carpeta, sin depender del nombre; el año sale de la fecha
+- 02: elimina los pings en puerto con los polígonos de puertos (paso 1b); opción comentada con la columna `¿EN PUERTO?` (paso 8b)
 - Rutas a `data/raw/`, años 2021–2024 y nombres de salida `*_2021_2024_*`
 - 03: `PALANGRES (SIN ESPECIFICAR)` → LLSX; arrastre → OTB y cerco → PS; se mantienen arrastre y cerco en el cálculo
 - 04: selección de artes (`artes_sel`) y límites de velocidad de la tabla anterior

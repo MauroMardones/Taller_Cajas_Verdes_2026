@@ -86,6 +86,19 @@ nv_totales <- NV_all[, .(
 NV_key <- merge(nv_totales, arte_dominante[, .(FT_REF, ARTE)], by = "FT_REF")
 
 message(sprintf("NV colapsada: %s mareas únicas", format(nrow(NV_key), big.mark = ",")))
+# Para la versión ICES (eflalo, al final del script): capturas por especie en
+# columnas (LE_KG_<FAO>, LE_EURO_<FAO>) y puerto de descarga, una fila por marea.
+# Se guardan aparte antes de liberar NV_all; no afectan al cruce.
+nv_kg  <- dcast(NV_all, FT_REF ~ paste0("LE_KG_", FAO),
+                value.var = "TOTAL_KILOS", fun.aggregate = sum, fill = 0)
+nv_eur <- dcast(NV_all, FT_REF ~ paste0("LE_EURO_", FAO),
+                value.var = "TOTAL_EUROS", fun.aggregate = sum, fill = 0)
+if ("PUERTO_DESCARGA" %in% names(NV_all)) {
+  nv_lhar <- NV_all[, .(FT_LHAR = PUERTO_DESCARGA[1]), by = FT_REF]
+} else {
+  nv_lhar <- NV_all[, .(FT_LHAR = NA_character_), by = FT_REF]
+}
+
 rm(NV_all, arte_dominante, nv_totales); gc()
 
 # --- 4. Join CV × NV ---------------------------------------------------------
@@ -173,3 +186,42 @@ message(sprintf("CV_NV final: %s filas", format(nrow(CV_NV), big.mark = ",")))
 fst::write_fst(CV_NV, "outputs/CV_NV_2021_2024_ZE.fst", compress = 75)
 CV_NV[, .N, by = .(ARTE, LE_MET4)][order(ARTE)]
 
+# =============================================================================
+# 8. VERSIÓN EN FORMATO ICES (eflalo)
+# Copia aparte con los códigos ICES, una fila por marea con nota de venta;
+# no modifica CV_NV ni el fichero anterior, así que el resto del flujo y los
+# ejercicios no cambian.
+#   FT_REF  : VE_REF + aammdd (18 caracteres; ICES admite hasta 20)
+#   FT_LHAR : puerto de descarga en texto (ICES pide código UN/LOCODE:
+#             habría que añadir una tabla de equivalencias puerto -> código)
+#   FT_LDAT : fecha de venta, tomada como fecha de desembarque (DD/MM/YYYY)
+#   LE_GEAR : código DCF nivel 4 del arte dominante (= LE_MET4 del flujo)
+#   LE_MET  : métier nivel 6 (no se asigna en el taller: queda vacío)
+#   LE_KG_<FAO>, LE_EURO_<FAO> : capturas y valor por especie en columnas
+# =============================================================================
+mapa_arte <- unique(CV_NV[, .(ARTE, LE_GEAR = LE_MET4)])
+
+eflalo <- merge(NV_key[, .(FT_REF, VE_REF, FECHAVENTA, ARTE)], mapa_arte,
+                by = "ARTE", all.x = TRUE)
+eflalo <- merge(eflalo, nv_lhar, by = "FT_REF")
+eflalo <- merge(eflalo, nv_kg,   by = "FT_REF")
+eflalo <- merge(eflalo, nv_eur,  by = "FT_REF")
+
+eflalo[, `:=`(
+  FT_REF  = paste0(VE_REF, format(FECHAVENTA, "%y%m%d")),
+  FT_LDAT = format(FECHAVENTA, "%d/%m/%Y"),
+  LE_MET  = NA_character_
+)]
+
+col_kg  <- grep("^LE_KG_",   names(eflalo), value = TRUE)
+col_eur <- grep("^LE_EURO_", names(eflalo), value = TRUE)
+eflalo  <- eflalo[, c("VE_REF", "FT_REF", "FT_LHAR", "FT_LDAT", "LE_GEAR", "LE_MET",
+                      col_kg, col_eur), with = FALSE]
+
+message(sprintf("eflalo ICES: %s mareas, %s especies",
+                format(nrow(eflalo), big.mark = "."), length(col_kg)))
+
+fst::write_fst(eflalo, "outputs/eflalo_ICES_2021_2024.fst", compress = 75)
+# Para entregar o abrir en otro programa, también en CSV:
+# fwrite(eflalo, "outputs/eflalo_ICES_2021_2024.csv")
+rm(eflalo, mapa_arte, nv_kg, nv_eur, nv_lhar, col_kg, col_eur)

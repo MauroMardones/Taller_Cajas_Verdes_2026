@@ -1,5 +1,5 @@
 # =============================================================================
-# especies_cerco.R
+# 08_especies_cerco.R
 # Composición de la captura del cerco (PS) y distribución espacio-temporal
 # de las especies acompañantes (todo lo que no es sardina)
 # Correr después de R/04_effort_grid.R
@@ -46,16 +46,11 @@ NV_ps[, ANYO := year(FECHAVENTA)]
 NV_ps[, MES  := month(FECHAVENTA)]
 NV_ps[, tipo := fifelse(FAO == "PIL", "sardina", "acompañante")]
 
+# Base de notas de venta del cerco (una fila por especie y marea)
+write_fst(NV_ps, "outputs/NV_especies_cerco_2021_2024.fst", compress = 75)
+
 length(mareas_ps)
 NV_ps[, .(kg = sum(TOTAL_KILOS), mareas = uniqueN(FT_REF)), by = .(FAO, NOMBRE_ESPECIE, tipo)]
-
-# --- Guardar la base de mareas de cerco con sus especies ----------------------
-# Una fila por especie y marea de cerco: barco, fecha, arte (ARTE y LE_MET4),
-# especie (FAO, NOMBRE_ESPECIE), kilos, euros, año, mes y tipo (sardina / acompañante)
-NV_ps[, LE_MET4 := "PS"]
-write_fst(NV_ps, "outputs/NV_especies_cerco_2021_2024.fst", compress = 75)
-# Para abrirla en Excel, también en CSV:
-# fwrite(NV_ps, "outputs/NV_especies_cerco_2021_2024.csv")
 
 # --- 3. Composición de la captura --------------------------------------------
 # Por año
@@ -86,9 +81,9 @@ frec <- merge(frec, mareas_anio, by = "ANYO")
 frec[, pct_mareas := round(100 * mareas / n_mareas, 1)]
 dcast(frec, NOMBRE_ESPECIE ~ ANYO, value.var = "pct_mareas")
 
-# --- 5. Reparto de la captura entre los pings de pesca -----------------------
-# Como splitAmongPings (VMStools): los kg de cada especie en una marea se
-# reparten a partes iguales entre los pings en estado de pesca de esa marea
+# --- 5. Reparto de la captura y del valor entre los pings de pesca -----------
+# Como splitAmongPings (VMStools): los kg y los euros de cada especie en una
+# marea se reparten a partes iguales entre los pings en estado de pesca de esa marea
 pings_ps <- CV_NV[LE_MET4 == "PS" & SI_SPCA >= 0.1 & SI_SPCA <= 1.6]
 pings_ps[, n_pings := .N, by = FT_REF]
 
@@ -96,20 +91,27 @@ res <- 0.05
 pings_ps[, lon_cel := floor(SI_LONG / res) * res + res / 2]
 pings_ps[, lat_cel := floor(SI_LATI / res) * res + res / 2]
 
-kg_marea <- NV_ps[, .(kg = sum(TOTAL_KILOS)), by = .(FT_REF, NOMBRE_ESPECIE, tipo)]
+# kg y euros por marea y especie, en una sola tabla
+venta_marea <- NV_ps[, .(kg = sum(TOTAL_KILOS), euros = sum(TOTAL_EUROS)),
+                     by = .(FT_REF, NOMBRE_ESPECIE, tipo)]
 
-pings_kg <- merge(pings_ps[, .(FT_REF, ANYO, MES = month(SI_TIMESTAMP), lon_cel, lat_cel, n_pings)],
-                  kg_marea, by = "FT_REF", allow.cartesian = TRUE)
-pings_kg[, kg_ping := kg / n_pings]
+pings_venta <- merge(pings_ps[, .(FT_REF, ANYO, lon_cel, lat_cel, n_pings)],
+                     venta_marea, by = "FT_REF", allow.cartesian = TRUE)
+pings_venta[, `:=`(kg_ping = kg / n_pings, euros_ping = euros / n_pings)]
 
-# Comprobación: kg repartidos frente a kg vendidos
+# Comprobación: kg y euros repartidos frente a vendidos
 # (la diferencia son mareas sin ningún ping en estado de pesca)
-c(vendidos = sum(NV_ps$TOTAL_KILOS), repartidos = sum(pings_kg$kg_ping))
+data.table(variable   = c("kg", "euros"),
+           vendidos   = c(sum(NV_ps$TOTAL_KILOS), sum(NV_ps$TOTAL_EUROS)),
+           repartidos = c(sum(pings_venta$kg_ping), sum(pings_venta$euros_ping)))
 
-captura_celda <- pings_kg[, .(kg = sum(kg_ping)),
-                          by = .(lon_cel, lat_cel, ANYO, NOMBRE_ESPECIE, tipo)]
+# Por celda, año y especie. El precio medio (€/kg) es euros / kg de la celda,
+# es decir, la media de los precios de las mareas ponderada por los kg
+captura_celda <- pings_venta[, .(kg = sum(kg_ping), euros = sum(euros_ping)),
+                             by = .(lon_cel, lat_cel, ANYO, NOMBRE_ESPECIE, tipo)]
+captura_celda[, precio := euros / kg]
 
-# --- 6. Mapas de captura por especie -----------------------------------------
+# --- 6. Mapas de captura, valor y precio por especie --------------------------
 # scale = "large" (1:10 M) es la más fina; requiere rnaturalearthhires
 costa <- ne_countries(scale = "large", country = c("Spain", "Portugal"),
                       returnclass = "sf")
@@ -118,9 +120,15 @@ lim_lon <- range(captura_celda$lon_cel) + c(-0.1, 0.1)
 lim_lat <- range(captura_celda$lat_cel) + c(-0.1, 0.1)
 
 # Cambia la especie y vuelve a correr el bloque
+unique(captura_celda$NOMBRE_ESPECIE)
 especie <- "BOQUERON"
 
-p_especie <- ggplot() +
+# kg y euros por celda tienen colas muy largas: se representan en escala log10
+hist(captura_celda[NOMBRE_ESPECIE == especie, kg], breaks = 50,
+     main = especie, xlab = "kg por celda y año")
+
+# Captura (kg)
+p_kg <- ggplot() +
   geom_tile(data = captura_celda[NOMBRE_ESPECIE == especie],
             aes(lon_cel, lat_cel, fill = kg),
             width = res, height = res) +
@@ -128,11 +136,41 @@ p_especie <- ggplot() +
   scale_fill_viridis_c(trans = "log10", name = "kg") +
   facet_wrap(~ ANYO) +
   coord_sf(xlim = lim_lon, ylim = lim_lat) +
-  labs(title = paste("Cerco -", especie), x = NULL, y = NULL) +
+  labs(title = paste("Cerco -", especie, "- captura"), x = NULL, y = NULL) +
   theme_bw()
-p_especie
+p_kg
 
-ggsave(paste0("figs/cerco_", especie, ".png"), p_especie, width = 10, height = 8, dpi = 200)
+ggsave(paste0("figs/cerco_kg_", especie, ".png"), p_kg, width = 10, height = 8, dpi = 200)
+
+# Valor de la venta (euros)
+p_euros <- ggplot() +
+  geom_tile(data = captura_celda[NOMBRE_ESPECIE == especie],
+            aes(lon_cel, lat_cel, fill = euros),
+            width = res, height = res) +
+  geom_sf(data = costa, fill = "grey85", colour = "grey50") +
+  scale_fill_viridis_c(trans = "log10", name = "€") +
+  facet_wrap(~ ANYO) +
+  coord_sf(xlim = lim_lon, ylim = lim_lat) +
+  labs(title = paste("Cerco -", especie, "- valor de la venta"), x = NULL, y = NULL) +
+  theme_bw()
+p_euros
+
+ggsave(paste0("figs/cerco_euros_", especie, ".png"), p_euros, width = 10, height = 8, dpi = 200)
+
+# Precio medio (€/kg): escala lineal, el rango es estrecho
+p_precio <- ggplot() +
+  geom_tile(data = captura_celda[NOMBRE_ESPECIE == especie],
+            aes(lon_cel, lat_cel, fill = precio),
+            width = res, height = res) +
+  geom_sf(data = costa, fill = "grey85", colour = "grey50") +
+  scale_fill_viridis_c(name = "€/kg") +
+  facet_wrap(~ ANYO) +
+  coord_sf(xlim = lim_lon, ylim = lim_lat) +
+  labs(title = paste("Cerco -", especie, "- precio medio"), x = NULL, y = NULL) +
+  theme_bw()
+p_precio
+
+ggsave(paste0("figs/cerco_precio_", especie, ".png"), p_precio, width = 10, height = 8, dpi = 200)
 
 # --- 7. Proporción de acompañantes por celda ---------------------------------
 prop_celda <- captura_celda[, .(kg_total = sum(kg),
@@ -165,11 +203,4 @@ ggplot(serie[tipo == "acompañante"], aes(fecha, pct, colour = NOMBRE_ESPECIE)) 
   theme_bw()
 
 
-# plot. con todas
 
-ggplot(serie, aes(fecha, pct, colour = NOMBRE_ESPECIE)) +
-  geom_line() +
-  geom_point(size = 1) +
-  #facet_wrap(~ NOMBRE_ESPECIE, ncol = 1, scales = "free_y") +
-  labs(x = NULL, y = "% de la captura mensual (kg)") +
-  theme_bw()

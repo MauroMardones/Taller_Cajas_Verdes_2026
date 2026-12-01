@@ -1,5 +1,5 @@
 # =============================================================================
-# exportar_grilla.R
+# 10_exportar_grilla.R
 # Construye la grilla de esfuerzo a la resolución que se elija, con código
 # C-square, calcula los caladeros principales (CFG 75 % y 90 %) y exporta
 # todo a GeoPackage, para QGIS o entrega en formato WGSFD
@@ -147,7 +147,7 @@ esfuerzo <- pesca[, .(horas_pesca = sum(SI_TDIFF, na.rm = TRUE) / 3600,
 esfuerzo[, res_grados := res]
 
 # --- 4. Caladeros principales (CFG) acumulados 2021-2024 ---------------------
-# Misma lógica que caladeros_principales.R, a la resolución elegida
+# Misma lógica que 06_caladeros_principales.R, a la resolución elegida
 cfg <- esfuerzo[, .(horas_pesca = sum(horas_pesca)),
                 by = .(lon_cel, lat_cel, csq, LE_MET4)]
 setorder(cfg, LE_MET4, -horas_pesca)

@@ -1,5 +1,5 @@
 # =============================================================================
-# mapas_esfuerzo.R
+# 04_mapas_esfuerzo.R
 # Mapas: tracks de mareas y esfuerzo en la grilla
 # Correr después de R/04_effort_grid.R
 # =============================================================================
@@ -27,7 +27,7 @@ lim_lat <- range(esfuerzo$lat_cel) + c(-0.1, 0.1)
 limites <- data.table(
   LE_MET4 = c("DRB", "HMD", "FPO", "GNS", "GTR", "LLS", "LLSX", "OTB", "PS"),
   v_min   = c(0.1,   1.5,   0.1,   0.1,   0.1,   0.1,   0.1,    2.0,   0.1),
-  v_max   = c(1.0,   2.5,   0.3,   2.1,   2.1,   2.5,   2.5,    4.5,   1.6)
+  v_max   = c(1.0,   2.5,    3,   2.1,   2.1,   2.5,   2.5,    4,   2)
 )
 
 # Cambia el arte o el número de marea para ver otras
@@ -72,14 +72,16 @@ ggsave(paste0("figs/tracks_", arte_tracks, ".png"), p_tracks, width = 10, height
 
 # --- 3. Esfuerzo de un arte, con los años en paneles -------------------------
 # Cambia el arte y vuelve a correr el bloque
-arte <- "DRB"
+arte <- "PS"
 
 p_arte <- ggplot() +
   geom_tile(data = esfuerzo[LE_MET4 == arte],
             aes(lon_cel, lat_cel, fill = horas_pesca),
             width = 0.05, height = 0.05) +
   geom_sf(data = costa, fill = "grey85", colour = "grey50") +
-  scale_fill_viridis_c(trans = "log10", name = "Horas de pesca") +
+  scale_fill_viridis_c(option = "C",
+    trans = "log10", 
+                       name = "Horas de pesca") +
   facet_wrap(~ ANYO) +
   coord_sf(xlim = lim_lon, ylim = lim_lat) +
   labs(title = arte, x = NULL, y = NULL) +

@@ -1,5 +1,5 @@
 # =============================================================================
-# exploratorio_cruce.R
+# 03_exploratorio_cruce.R
 # Análisis exploratorio de los datos cruzados: cajas verdes × notas de venta
 # Correr después de R/03_join_CV_NV.R
 # =============================================================================
@@ -19,9 +19,10 @@ CV_NV[, .(desde = min(SI_TIMESTAMP), hasta = max(SI_TIMESTAMP))]
 # Mareas en cajas verdes (después del 02) y en notas de venta (brutas)
 # Las notas de venta se leen de nuevo de los xlsx porque el 03 no guarda
 # las mareas sin caja verde: el inner join las elimina antes de guardar CV_NV.
-CV <- read_fst("outputs/CV_2021_2024_ZE_fmt.fst", columns = "FT_REF", as.data.table = TRUE)
+CV <- read_fst("outputs/CV_2021_2024_ZE_fmt.fst",
+               columns = c("FT_REF", "ANYO", "SI_TDIFF", "EN_PUERTO"),
+               as.data.table = TRUE)
 mareas_cv <- unique(CV$FT_REF)
-rm(CV)
 
 ficheros_nv <- list.files("data/raw/notas_venta", pattern = "^[^~].*\\.xlsx$", full.names = TRUE)
 lista_nv <- vector("list", length(ficheros_nv))
@@ -41,6 +42,30 @@ data.table(
                length(mareas_cruce),
                length(setdiff(mareas_cv, mareas_nv)), length(setdiff(mareas_nv, mareas_cv)))
 )
+
+# Pings y horas que se pierden en el cruce (cajas verdes sin nota de venta)
+# No todas las mareas sin nota son pérdidas: con datos reales la caja también
+# transmite en puerto, y muchos barco-día sin nota son días en que el barco no
+# salió. Se considera "viaje" una marea con al menos un ping fuera de puerto.
+# Con los datos simulados casi todas las mareas sin nota son viajes, porque el
+# simulador solo genera pings alrededor de las mareas (no los días en puerto).
+# Nota: el paso 1b del 02 ya eliminó los pings dentro de los polígonos de puerto;
+# aquí "fuera de puerto" se define con la columna EN_PUERTO de la caja.
+CV[, con_nota := FT_REF %in% mareas_nv]
+CV[, viaje := any(EN_PUERTO == 0), by = FT_REF]
+
+perdidos <- CV[, .(mareas    = uniqueN(FT_REF),
+                   pings     = .N,
+                   horas_mar = round(sum(SI_TDIFF[EN_PUERTO == 0], na.rm = TRUE) / 3600)),
+               by = .(ANYO, con_nota, viaje)]
+perdidos[order(ANYO, -con_nota, -viaje)]
+
+# Porcentaje de pings y de horas en el mar de viajes que el cruce deja fuera, por año
+CV[viaje == TRUE, .(pct_pings_perdidos = round(100 * mean(!con_nota), 1),
+                    pct_horas_perdidas = round(100 * sum(SI_TDIFF[!con_nota & EN_PUERTO == 0], na.rm = TRUE) /
+                                                     sum(SI_TDIFF[EN_PUERTO == 0], na.rm = TRUE), 1)),
+   by = ANYO][order(ANYO)]
+rm(CV)
 
 # --- 3. Barcos por arte y año ------------------------------------------------
 barcos <- CV_NV[, .(n_barcos = uniqueN(VE_REF)), by = .(ANYO, LE_MET4)]
@@ -86,8 +111,8 @@ ggplot(duracion, aes(LE_MET4, horas)) +
   theme_bw()
 
 # --- 8. Intervalo entre pings ------------------------------------------------
-CV_NV[, quantile(SI_TDIFF, c(0.05, 0.25, 0.5, 0.75, 0.95))]
-CV_NV[, .(pct_mayor_10min = round(100 * mean(SI_TDIFF > 600), 2))]
+CV_NV[, quantile(SI_TDIFF, c(0.05, 0.25, 0.5, 0.75, 0.95), na.rm = TRUE)]
+CV_NV[, .(pct_mayor_10min = round(100 * mean(SI_TDIFF > 600, na.rm = TRUE), 2))]
 
 ggplot(CV_NV[SI_TDIFF < 450], aes(SI_TDIFF)) +
   geom_histogram(binwidth = 5) +
@@ -107,8 +132,10 @@ ggplot(CV_NV[SI_TDIFF < 450], aes(SI_TDIFF)) +
 limites <- data.table(
   LE_MET4 = c("DRB", "HMD", "FPO", "GNS", "GTR", "LLS", "LLSX", "OTB", "PS"),
   v_min   = c(0.1,   1.5,   0.1,   0.1,   0.1,   0.1,   0.1,    2.0,   0.1),
-  v_max   = c(1.0,   2.5,   0.3,   2.1,   2.1,   2.5,   2.5,    4.5,   1.6)
+  v_max   = c(1.0,   2.5,    3,   2.1,   2.1,   2.5,   2.5,    4,   2)
 )
+
+
 
 ggplot(CV_NV[EN_PUERTO == 0 & SI_SPCA < 12], aes(SI_SPCA)) +
   geom_histogram(binwidth = 0.2) +
@@ -120,5 +147,6 @@ ggplot(CV_NV[EN_PUERTO == 0 & SI_SPCA < 12], aes(SI_SPCA)) +
 
 # Proporción de pings dentro del rango de pesca por arte
 CV_NV[limites, on = "LE_MET4"][
-  , .(pct_pesca = round(100 * mean(SI_SPCA >= v_min & SI_SPCA <= v_max), 1)),
+  , .(pct_pesca = round(100 * mean(SI_SPCA >= v_min & SI_SPCA <= v_max, na.rm = TRUE), 1)),
   by = LE_MET4]
+

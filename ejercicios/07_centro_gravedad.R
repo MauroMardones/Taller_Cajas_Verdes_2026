@@ -1,5 +1,5 @@
 # =============================================================================
-# centro_gravedad.R
+# 07_centro_gravedad.R
 # Centro de gravedad (COG) del esfuerzo: latitud y longitud media
 # ponderadas por horas de pesca, por arte y año
 #   COG_lon = Σ(horas × lon) / Σ(horas)

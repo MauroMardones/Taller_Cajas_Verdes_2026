@@ -1,5 +1,5 @@
 # =============================================================================
-# caladeros_principales.R
+# 06_caladeros_principales.R
 # Caladeros principales (core fishing ground, CFG): celdas que acumulan
 # el 75 % y el 90 % del esfuerzo, por arte; acumulado 2021-2024 y por año
 # Correr después de R/04_effort_grid.R

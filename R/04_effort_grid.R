@@ -140,6 +140,27 @@ CV_fil <- CV_NV[
 message(sprintf("Pings en estado de pesca: %s", format(nrow(CV_fil), big.mark = ".")))
 
 # =============================================================================
+# 1b. BORDE SUPERIOR DEL INTERVALO ENTRE PINGS (Δt)
+# Un Δt muy largo (pérdida de señal GPRS) se sumaría entero como horas de pesca.
+# Por encima de 30 min se asume que se perdió el registro o que el intervalo no
+# es parte de la faena: esos pings no se cuentan como esfuerzo.
+# Umbral elegido a partir del histograma de Δt de los datos reales (HUMUH):
+# >30 min = 0.4 % de los intervalos, pero 8 % de las horas.
+# =============================================================================
+dt_max_min <- 30   # minutos
+
+message(sprintf("Pings con Δt > %s min: %s (%.1f h que no se cuentan como esfuerzo)",
+                dt_max_min,
+                format(CV_fil[SI_TDIFF > dt_max_min * 60, .N], big.mark = "."),
+                CV_fil[SI_TDIFF > dt_max_min * 60, sum(SI_TDIFF) / 3600]))
+
+CV_fil <- CV_fil[SI_TDIFF <= dt_max_min * 60]
+
+# Alternativa: acotar en lugar de excluir (cada intervalo cuenta como máximo 30 min).
+# Comenta la línea anterior y descomenta esta:
+# CV_fil[, SI_TDIFF := pmin(SI_TDIFF, dt_max_min * 60)]
+
+# =============================================================================
 # 2. ASIGNAR CELDA 0.01° Y CÓDIGO C-SQUARE
 # =============================================================================
 message("Asignando celdas y códigos C-square...")

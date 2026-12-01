@@ -1,5 +1,5 @@
 # =============================================================================
-# cpue_nominal.R
+# 05_cpue_nominal.R
 # CPUE nominal (kg / hora de pesca) por marea y por celda, por arte y año
 # Correr después de R/04_effort_grid.R
 # =============================================================================

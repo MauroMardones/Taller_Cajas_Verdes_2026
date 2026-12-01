@@ -129,6 +129,25 @@ caladeros <- flota[, {
   .(cal = 1:2, lon = lo, lat = lat_costa(lo) - d / km_lat)
 }, by = .(CFPO, LE_MET4, puerto)]
 
+# --- Puertos de descarga (columna PUERTO_DESCARGA de las notas de venta) ------
+# No se usa en el flujo del taller; se incluye para reproducir el formato real.
+# Cada barco descarga casi siempre en su puerto base; a veces en un puerto
+# cercano del Golfo de Cádiz y, rara vez, en cualquier otro puerto del listado.
+puertos_descarga <- c(
+  "A CORUÑA", "ADRA", "ALGECIRAS", "ALMERIA", "AYAMONTE", "BALERMA", "BARBATE",
+  "BONANZA (SANLUCAR DE BARRAMEDA)", "CADIZ", "CALETA DE VELEZ", "CARBONERAS",
+  "CHIPIONA", "CONIL", "EMBARCADERO DE ISLETA", "ESPAÑA (OTROS)", "ESTEPONA",
+  "FUENGIROLA", "GALLINERAS", "GARRUCHA", "HUELVA", "ISLA CRISTINA", "LA ATUNARA",
+  "MALAGA", "MARBELLA", "MAZAGON", "MOTRIL", "PLAYA CABO DE GATA",
+  "PUERTO DE SANTA MARIA", "PUERTO DPTVO SAN JOSE", "PUNTA DEL MORAL",
+  "PUNTA UMBRIA", "ROQUETAS DE MAR", "ROTA", "SAN FERNANDO", "SANCTI PETRI", "TARIFA"
+)
+puerto_base_nv <- c("Isla Cristina" = "ISLA CRISTINA",
+                    "Punta Umbria"  = "PUNTA UMBRIA",
+                    "Sanlucar"      = "BONANZA (SANLUCAR DE BARRAMEDA)")
+puertos_cercanos <- c("AYAMONTE", "PUNTA DEL MORAL", "HUELVA", "MAZAGON",
+                      "CHIPIONA", "ROTA", "PUERTO DE SANTA MARIA", "CADIZ")
+
 # --- Funciones de simulación -------------------------------------------------
 siguiente_dt <- function(b) {
   u <- runif(1)
@@ -255,6 +274,11 @@ sim_nv <- function(barco, fecha) {
                                TOTAL_KILOS = round(runif(1, 2, 8), 1), precio = 8))
   }
   nv[, `:=`(TOTAL_EUROS = round(TOTAL_KILOS * precio, 2), precio = NULL)]
+  # Puerto de descarga de la marea: 90 % puerto base, 7 % cercano, 3 % cualquiera
+  u  <- runif(1)
+  pd <- if (u < 0.90) puerto_base_nv[[barco$puerto]] else
+        if (u < 0.97) sample(puertos_cercanos, 1) else sample(puertos_descarga, 1)
+  nv[, PUERTO_DESCARGA := pd]
   cbind(data.table(ID_UDPROD = barco$VE_REF, NOMBRE_UDPROD = barco$NOMBRE_UDPROD,
                    FECHAVENTA = fecha), nv)
 }

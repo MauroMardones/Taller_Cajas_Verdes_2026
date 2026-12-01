@@ -47,16 +47,16 @@ source("R/04_effort_grid.R")  # selección de artes, estado de pesca, grilla 0.0
 
 | Ejercicio | Correr después de | Qué hace |
 |---|---|---|
-| `exploratorio_notas_venta.R` | cualquier momento | Artes declarados, especies, kg, euros y precios |
-| `exploratorio_cajas_verdes.R` | 02 | Pings, barcos y mareas por año, pings en puerto, Δt y velocidad |
-| `exploratorio_cruce.R` | 03 | Qué se pierde en el cruce; barcos, mareas, captura, duración y velocidad por arte |
-| `especies_cerco.R` | 03 | Composición de la captura del cerco y especies acompañantes; guarda `outputs/NV_especies_cerco_2021_2024.fst` |
-| `cpue_nominal.R` | 03 | CPUE nominal (kg/h) por marea y por celda |
-| `exportar_grilla.R` | 03 | Grilla a la resolución elegida con C-square y CFG, exportada a GeoPackage |
-| `mapas_esfuerzo.R` | 04 | Tracks de mareas y esfuerzo por arte y año |
-| `caladeros_principales.R` | 04 | Caladeros principales (CFG 75 % y 90 %), acumulado y por año |
-| `centro_gravedad.R` | 04 | Centro de gravedad del esfuerzo por arte y año |
-| `esquema_lance_cerco.R` | independiente | Esquema de un lance de cerco y algoritmo de identificación (giro, velocidad y duración) sobre una marea de ejemplo |
+| `01_exploratorio_notas_venta.R` | cualquier momento | Artes declarados, especies, kg, euros y precios |
+| `02_exploratorio_cajas_verdes.R` | 02 | Pings, barcos y mareas por año, pings en puerto, Δt y velocidad |
+| `03_exploratorio_cruce.R` | 03 | Qué se pierde en el cruce; barcos, mareas, captura, duración y velocidad por arte |
+| `04_mapas_esfuerzo.R` | 04 | Tracks de mareas y esfuerzo por arte y año |
+| `05_cpue_nominal.R` | 03 | CPUE nominal (kg/h) por marea y por celda |
+| `06_caladeros_principales.R` | 04 | Caladeros principales (CFG 75 % y 90 %), acumulado y por año |
+| `07_centro_gravedad.R` | 04 | Centro de gravedad del esfuerzo por arte y año |
+| `08_especies_cerco.R` | 03 | Composición de la captura del cerco y especies acompañantes; guarda `outputs/NV_especies_cerco_2021_2024.fst` |
+| `09_esquema_lance_cerco.R` | independiente | Esquema de un lance de cerco y algoritmo de identificación (giro, velocidad y duración) sobre una marea de ejemplo |
+| `10_exportar_grilla.R` | 03 | Grilla a la resolución elegida con C-square y CFG, exportada a GeoPackage |
 
 Es mejor abrirlos y correrlos por bloques. Casi todos empiezan con `artes_sel` para elegir uno o varios artes; en los mapas, el arte o la especie se cambian en una variable al principio de cada bloque.
 
@@ -71,7 +71,7 @@ Los scripts 01 y 03 leen **todos los ficheros** de su carpeta, se llamen como se
 | Carpeta | Ficheros | Formato necesario |
 |---|---|---|
 | `data/raw/cajas_verdes/` | `.csv` (uno o varios por año) | separador `;`, columnas `FECHA; HORA; CFPO; VELOCIDAD; LATITUD; LONGITUD; RUMBO; ¿EN PUERTO?`, fecha `dd/mm/aaaa` |
-| `data/raw/notas_venta/` | `.xlsx` (uno o varios por año) | columnas `ID_UDPROD, FECHAVENTA, ARTE, TOTAL_KILOS, TOTAL_EUROS` (y `FAO`, `NOMBRE_ESPECIE` para `especies_cerco.R`) |
+| `data/raw/notas_venta/` | `.xlsx` (uno o varios por año) | columnas `ID_UDPROD, FECHAVENTA, ARTE, TOTAL_KILOS, TOTAL_EUROS` (y `FAO`, `NOMBRE_ESPECIE` para `08_especies_cerco.R`) |
 
 y ajustar los años en `anyos` (01) y `years_nv` (03). Si los ficheros vienen en `.txt`, el 01 y el 03 tienen líneas comentadas para leerlos.
 
@@ -98,16 +98,16 @@ Taller_Cajas_Verdes_2026/
 │   ├── 03_join_CV_NV.R
 │   └── 04_effort_grid.R
 ├── ejercicios/
-│   ├── exploratorio_cajas_verdes.R
-│   ├── exploratorio_notas_venta.R
-│   ├── exploratorio_cruce.R
-│   ├── mapas_esfuerzo.R
-│   ├── especies_cerco.R
-│   ├── cpue_nominal.R
-│   ├── caladeros_principales.R
-│   ├── centro_gravedad.R
-│   ├── exportar_grilla.R
-│   └── esquema_lance_cerco.R
+│   ├── 01_exploratorio_notas_venta.R
+│   ├── 02_exploratorio_cajas_verdes.R
+│   ├── 03_exploratorio_cruce.R
+│   ├── 04_mapas_esfuerzo.R
+│   ├── 05_cpue_nominal.R
+│   ├── 06_caladeros_principales.R
+│   ├── 07_centro_gravedad.R
+│   ├── 08_especies_cerco.R
+│   ├── 09_esquema_lance_cerco.R
+│   └── 10_exportar_grilla.R
 ├── docs/
 │   ├── taller.Rmd               # presentación
 │   ├── programa_taller.Rmd      # programa (Word)

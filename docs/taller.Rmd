@@ -47,13 +47,12 @@ esf   <- read_fst("outputs/esfuerzo_2021_2024.fst",  as.data.table = TRUE)
 | 09:00 | Presentación, datos y formato |
 | 09:15 | Paquetes (`R/00_paquetes.R`) y simular los datos (`data/simular_datos.R`, ~5 min) |
 | 09:30 | `01_load_CV.R` y `02_format_CV.R` |
-| 10:10 | `exploratorio_cajas_verdes.R` y `exploratorio_notas_venta.R` |
-| 10:40 | `03_join_CV_NV.R` y `exploratorio_cruce.R` |
+| 10:10 | `01_exploratorio_notas_venta.R` y `02_exploratorio_cajas_verdes.R` |
+| 10:40 | `03_join_CV_NV.R` y `03_exploratorio_cruce.R` |
 | 11:10 | Pausa |
 | 11:30 | `04_effort_grid.R` |
-| 12:00 | `mapas_esfuerzo.R` |
-| 12:30 | `especies_cerco.R` |
-| 13:00 | Cierre |
+| 12:00 | Ejercicios `04` a `10` (mapas, CPUE, caladeros, centro de gravedad, cerco, grilla) |
+| 13:40 | Cierre |
 
 ## Flujo de trabajo
 
@@ -66,8 +65,8 @@ data/raw/cajas_verdes/*.csv ─┐
 data/raw/notas_venta/*.xlsx ─┼─ 03 → CV_NV_2021_2024_ZE.fst
                              └─ 04 → esfuerzo_2021_2024.fst
                                       ↓
-   exploratorio_cajas_verdes (tras 02) · exploratorio_notas_venta
-   exploratorio_cruce (tras 03) · mapas_esfuerzo · especies_cerco (tras 04)
+   ejercicios/: 01 exploratorio NV · 02 exploratorio CV (tras 02)
+   03 exploratorio cruce (tras 03) · 04–10 (tras 03/04)
 ```
 
 - Cada script lee la salida del anterior desde `outputs/` (`.fst`)
@@ -313,11 +312,16 @@ ggplot(acum, aes(lon_cel, lat_cel, fill = horas_pesca)) +
 
 ## Ejercicios
 
-- `ejercicios/exploratorio_cajas_verdes.R`: pings, barcos y mareas por año, pings en puerto, Δt y velocidad
-- `ejercicios/exploratorio_notas_venta.R`: artes declarados, especies, kg, euros y precios
-- `ejercicios/exploratorio_cruce.R`: qué se pierde en el cruce; barcos, mareas, captura, duración y velocidad por arte
-- `ejercicios/mapas_esfuerzo.R`: track de una marea y esfuerzo de un arte por año (con costa)
-- `ejercicios/especies_cerco.R`: composición de la captura del cerco y distribución espacio-temporal de las especies acompañantes (reparto de la captura entre pings, como `splitAmongPings` de VMStools)
+- `ejercicios/01_exploratorio_notas_venta.R`: artes declarados, especies, kg, euros y precios
+- `ejercicios/02_exploratorio_cajas_verdes.R`: pings, barcos y mareas por año, pings en puerto, Δt y velocidad
+- `ejercicios/03_exploratorio_cruce.R`: qué se pierde en el cruce; barcos, mareas, captura, duración y velocidad por arte
+- `ejercicios/04_mapas_esfuerzo.R`: track de una marea y esfuerzo de un arte por año (con costa)
+- `ejercicios/05_cpue_nominal.R`: CPUE nominal (kg/h) por marea y por celda
+- `ejercicios/06_caladeros_principales.R`: caladeros principales (CFG 75 % y 90 %), acumulado y por año
+- `ejercicios/07_centro_gravedad.R`: centro de gravedad del esfuerzo por arte y año
+- `ejercicios/08_especies_cerco.R`: composición de la captura del cerco y distribución espacio-temporal de las especies acompañantes (reparto de la captura entre pings, como `splitAmongPings` de VMStools)
+- `ejercicios/09_esquema_lance_cerco.R`: esquema de un lance de cerco y algoritmo de identificación (giro, velocidad y duración)
+- `ejercicios/10_exportar_grilla.R`: grilla a la resolución elegida con C-square y CFG, exportada a GeoPackage
 
 Correr por bloques; el arte o la especie se cambian en una variable al principio de cada bloque.
 

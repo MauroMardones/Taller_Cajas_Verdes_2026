@@ -167,3 +167,25 @@ message(sprintf("Dimensiones finales: %s filas x %s columnas",
 # --- Guardar -----------------------------------------------------------------
 fst::write_fst(CV_all, "outputs/CV_2021_2024_ZE_fmt.fst", compress = 75)
 saveRDS(CV_all, "outputs/CV_2021_2024_ZE_fmt.rds")
+
+# =============================================================================
+# 12. VERSIÓN EN FORMATO ICES (tacsat)
+# Copia aparte con los códigos ICES; no modifica CV_all ni el fichero anterior,
+# así que el resto del flujo y los ejercicios no cambian.
+#   SI_DATE (DD/MM/YYYY) y SI_TIME (HH:MM) en UTC, como pide ICES
+#   (en el flujo del taller se trabaja en hora local, Europe/Madrid)
+# =============================================================================
+tacsat <- CV_all[, .(
+  VE_REF,
+  SI_LATI,
+  SI_LONG,
+  SI_DATE = format(SI_TIMESTAMP, "%d/%m/%Y", tz = "UTC"),
+  SI_TIME = format(SI_TIMESTAMP, "%H:%M",    tz = "UTC"),
+  SI_SP,
+  SI_HE
+)]
+
+#fst::write_fst(tacsat, "outputs/tacsat_ICES_2021_2024.fst", compress = 75)
+# Para entregar o abrir en otro programa, también en CSV:
+# fwrite(tacsat, "outputs/tacsat_ICES_2021_2024.csv")
+rm(tacsat)

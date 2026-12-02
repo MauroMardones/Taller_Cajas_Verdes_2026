@@ -48,7 +48,7 @@ ggplot() + geom_sf(data = puertos[puertos$Nombre == "Puerto de Isla Cristina", ]
 # Pings como puntos sf (solo las coordenadas, para no duplicar toda la tabla)
 pts <- st_as_sf(CV_all[, .(LONGITUD, LATITUD)], coords = c("LONGITUD", "LATITUD"), crs = 4258)
 CV_all[, EN_PUERTO_SHP := lengths(st_within(pts, puertos)) > 0]
-rm(pts); gc()
+rm(pts, puertos); gc()
 
 # Comparación con la columna de la caja (EN_PUERTO)
 print(CV_all[, .N, by = .(EN_PUERTO, EN_PUERTO_SHP)])

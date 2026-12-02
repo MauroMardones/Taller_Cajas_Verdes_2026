@@ -6,7 +6,7 @@
 library(data.table)
 library(readxl)
 
-# CV_all debe estar en memoria desde 02_format_CV.R
+# CV_all debe estar en memoria desde 02_format_CV.R o leer
 CV_all <- fst::read_fst("outputs/CV_2021_2024_ZE_fmt.fst", as.data.table = TRUE)
 
 # --- Ficheros de entrada -----------------------------------------------------
@@ -96,7 +96,9 @@ nv_eur <- dcast(NV_all, FT_REF ~ paste0("LE_EURO_", FAO),
 if ("PUERTO_DESCARGA" %in% names(NV_all)) {
   nv_lhar <- NV_all[, .(FT_LHAR = PUERTO_DESCARGA[1]), by = FT_REF]
 } else {
-  nv_lhar <- NV_all[, .(FT_LHAR = NA_character_), by = FT_REF]
+  # Sin puerto de descarga en las notas: una fila por marea con FT_LHAR vacío
+  nv_lhar <- unique(NV_all[, .(FT_REF)])
+  nv_lhar[, FT_LHAR := NA_character_]
 }
 
 rm(NV_all, arte_dominante, nv_totales); gc()

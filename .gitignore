@@ -12,5 +12,6 @@ slides/*_cache/
 
 # Datos simulados: los genera cada alumno con data/simular_datos.R
 data/raw/
+data/real/
 data/flota_simulada.csv
 data/naturalearth/

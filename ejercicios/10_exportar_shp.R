@@ -259,22 +259,25 @@ cog_sf <- st_as_sf(cog, coords = c("lon_cog", "lat_cog"), crs = crs, remove = FA
 
 st_write(cog_sf, "outputs/shp/cog_2021_2024.shp", delete_dsn = TRUE, quiet = TRUE)
 
-# --- B2. CPUE por celda de un arte y una especie (05) ------------------------
-# El 05 guarda un fichero por combinación de arte y especie (celdas de 0.05°)
+# --- B2. CPUE por celda de un arte y una o varias especies (05) -------------
+# El 05 guarda un fichero por arte y especies elegidas (celdas de 0.05°);
+# con varias especies, la columna FAO indica a cuál corresponde cada fila
 list.files("outputs", pattern = "^cpue_celda_")
 
 arte_sel    <- "OTB"
-especie_sel <- "HKE"
+especie_sel <- "HKE"              # las mismas que en el 05
+# especie_sel <- c("HKE", "DPS")
+esp_tag     <- paste(especie_sel, collapse = "-")
 res_cpue    <- 0.05   # resolución usada en el 05
 
-cpue_celda <- read_fst(paste0("outputs/cpue_celda_", arte_sel, "_", especie_sel, "_2021_2024.fst"),
+cpue_celda <- read_fst(paste0("outputs/cpue_celda_", arte_sel, "_", esp_tag, "_2021_2024.fst"),
                        as.data.table = TRUE)
 setnames(cpue_celda, c("lon_cel", "lat_cel", "horas_pesca"), c("lon", "lat", "hrs_pesca"))
 
 cpue_sf <- st_as_sf(cpue_celda, coords = c("lon", "lat"), crs = crs, remove = FALSE)
 cpue_sf <- st_buffer(cpue_sf, dist = res_cpue / 2, endCapStyle = "SQUARE")
 
-st_write(cpue_sf, paste0("outputs/shp/cpue_celda_", arte_sel, "_", especie_sel, "_2021_2024.shp"),
+st_write(cpue_sf, paste0("outputs/shp/cpue_celda_", arte_sel, "_", esp_tag, "_2021_2024.shp"),
          delete_dsn = TRUE, quiet = TRUE)
 
 # =============================================================================

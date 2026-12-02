@@ -58,6 +58,13 @@ comp_anual <- NV_ps[, .(kg = sum(TOTAL_KILOS)), by = .(ANYO, NOMBRE_ESPECIE)]
 comp_anual[, pct := round(100 * kg / sum(kg), 1), by = ANYO]
 dcast(comp_anual, NOMBRE_ESPECIE ~ ANYO, value.var = "pct")
 
+# Resumen por especie y año: toneladas, miles de euros, precio medio y mareas
+NV_ps[, .(toneladas = round(sum(TOTAL_KILOS) / 1000, 1),
+          miles_eur = round(sum(TOTAL_EUROS) / 1000, 1),
+          eur_kg    = round(sum(TOTAL_EUROS) / sum(TOTAL_KILOS), 2),
+          mareas    = uniqueN(FT_REF)),
+      by = .(NOMBRE_ESPECIE, ANYO)][order(NOMBRE_ESPECIE, ANYO)]
+
 ggplot(comp_anual, aes(factor(ANYO), kg / 1000, fill = NOMBRE_ESPECIE)) +
   geom_col() +
   labs(x = "Año", y = "Toneladas", fill = "Especie") +
@@ -115,6 +122,16 @@ data.table(variable   = c("kg", "euros"),
 captura_celda <- pings_venta[, .(kg = sum(kg_ping), euros = sum(euros_ping)),
                              by = .(lon_cel, lat_cel, ANYO, NOMBRE_ESPECIE, tipo)]
 captura_celda[, precio := euros / kg]
+
+# Resumen espacial por especie y año: celdas con captura, toneladas repartidas,
+# toneladas en la mejor celda y rango del precio medio por celda (€/kg)
+captura_celda[, .(celdas      = .N,
+                  toneladas   = round(sum(kg) / 1000, 1),
+                  t_celda_max = round(max(kg) / 1000, 1),
+                  precio_min  = round(min(precio), 2),
+                  precio_med  = round(sum(euros) / sum(kg), 2),
+                  precio_max  = round(max(precio), 2)),
+              by = .(NOMBRE_ESPECIE, ANYO)][order(NOMBRE_ESPECIE, ANYO)]
 
 # --- 6. Mapas de captura, valor y precio por especie --------------------------
 # scale = "large" (1:10 M) es la más fina; requiere rnaturalearthhires

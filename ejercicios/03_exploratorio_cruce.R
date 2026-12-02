@@ -75,6 +75,15 @@ dcast(barcos, LE_MET4 ~ ANYO, value.var = "n_barcos")
 CV_NV[, uniqueN(VE_REF)]
 CV_NV[, .(n_artes = uniqueN(LE_MET4)), by = VE_REF][, .N, by = n_artes]
 
+# Barcos de una flota y mareas (barco-día con nota de venta) de cada año.
+# 0 = el barco no operó con ese arte ese año. Cambia la flota y vuelve a correr
+flota_sel <- "DRB"
+# Mismos barcos, mareas por mes (filas: barco y año; columnas: meses 1-12)
+dcast(CV_NV[LE_MET4 == flota_sel,
+            .(mareas = uniqueN(FT_REF)),
+            by = .(VE_REF, ANYO, MES = month(FECHAVENTA))],
+      VE_REF + ANYO ~ MES, value.var = "mareas", fill = 0)
+
 # --- 4. Mareas (barco-día) por arte y año ------------------------------------
 mareas <- CV_NV[, .(n_mareas = uniqueN(FT_REF)), by = .(ANYO, LE_MET4)]
 dcast(mareas, LE_MET4 ~ ANYO, value.var = "n_mareas")

@@ -169,9 +169,9 @@ marea[, estado := fcase(lance,   "Jareta y virado",
 # Fase real (conocida en el ejemplo) frente a la estimada por el algoritmo
 table(real = marea$fase_real, estimada = marea$estado)
 
-# Horas de pesca: algoritmo frente al filtro de velocidad del script 04 (PS 0.1-1.6 nudos)
+# Horas de pesca: algoritmo frente al filtro de velocidad del script 04 (PS 0.1-2.0 nudos)
 marea[, .(horas_algoritmo     = sum(SI_TDIFF[lance]) / 3600,
-          horas_filtro_vel    = sum(SI_TDIFF[SI_SPCA >= 0.1 & SI_SPCA <= 1.6]) / 3600)]
+          horas_filtro_vel    = sum(SI_TDIFF[SI_SPCA >= 0.1 & SI_SPCA <= 2.0]) / 3600)]
 
 p_marea <- ggplot(marea, aes(SI_LONG, SI_LATI)) +
   geom_path(colour = "grey60", linetype = 2) +
@@ -227,7 +227,7 @@ ggsave("figs/ejemplo_algoritmo_cerco.png", p_marea, width = 8, height = 6.5, dpi
 # esf_cerco <- rbind(
 #   cerco[lance == TRUE, .(horas_pesca = sum(SI_TDIFF) / 3600, metodo = "Algoritmo (lances)"),
 #         by = .(lon_cel, lat_cel)],
-#   cerco[SI_SPCA >= 0.1 & SI_SPCA <= 1.6, .(horas_pesca = sum(SI_TDIFF) / 3600, metodo = "Filtro de velocidad"),
+#   cerco[SI_SPCA >= 0.1 & SI_SPCA <= 2.0, .(horas_pesca = sum(SI_TDIFF) / 3600, metodo = "Filtro de velocidad"),
 #         by = .(lon_cel, lat_cel)]
 # )
 # esf_cerco[, .(horas = round(sum(horas_pesca))), by = metodo]

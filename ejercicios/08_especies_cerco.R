@@ -82,10 +82,15 @@ frec[, pct_mareas := round(100 * mareas / n_mareas, 1)]
 dcast(frec, NOMBRE_ESPECIE ~ ANYO, value.var = "pct_mareas")
 
 # --- 5. Reparto de la captura y del valor entre los pings de pesca -----------
-# Como splitAmongPings (VMStools): los kg y los euros de cada especie en una
-# marea se reparten a partes iguales entre los pings en estado de pesca de esa marea
-pings_ps <- CV_NV[LE_MET4 == "PS" & SI_SPCA >= 0.1 & SI_SPCA <= 1.6]
-pings_ps[, n_pings := .N, by = FT_REF]
+# Los kg y los euros de cada especie en una marea se reparten entre los pings
+# en estado de pesca de esa marea
+pings_ps <- CV_NV[LE_MET4 == "PS" & SI_SPCA >= 0.1 & SI_SPCA <= 2.0]
+
+# a) Proporcional al tiempo de pesca de cada ping (SI_TDIFF)
+pings_ps[, peso := SI_TDIFF / sum(SI_TDIFF), by = FT_REF]
+
+# b) A partes iguales entre los pings de pesca (splitAmongPings de VMStools)
+# pings_ps[, peso := 1 / .N, by = FT_REF]
 
 res <- 0.05
 pings_ps[, lon_cel := floor(SI_LONG / res) * res + res / 2]
@@ -95,9 +100,9 @@ pings_ps[, lat_cel := floor(SI_LATI / res) * res + res / 2]
 venta_marea <- NV_ps[, .(kg = sum(TOTAL_KILOS), euros = sum(TOTAL_EUROS)),
                      by = .(FT_REF, NOMBRE_ESPECIE, tipo)]
 
-pings_venta <- merge(pings_ps[, .(FT_REF, ANYO, lon_cel, lat_cel, n_pings)],
+pings_venta <- merge(pings_ps[, .(FT_REF, ANYO, lon_cel, lat_cel, peso)],
                      venta_marea, by = "FT_REF", allow.cartesian = TRUE)
-pings_venta[, `:=`(kg_ping = kg / n_pings, euros_ping = euros / n_pings)]
+pings_venta[, `:=`(kg_ping = kg * peso, euros_ping = euros * peso)]
 
 # Comprobación: kg y euros repartidos frente a vendidos
 # (la diferencia son mareas sin ningún ping en estado de pesca)

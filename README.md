@@ -56,13 +56,73 @@ source("R/04_effort_grid.R")  # selección de artes, estado de pesca, grilla 0.0
 | `07_centro_gravedad.R` | 04 | Centro de gravedad del esfuerzo por arte y año |
 | `08_especies_cerco.R` | 03 | Composición de la captura del cerco y especies acompañantes; guarda `outputs/NV_especies_cerco_2021_2024.fst` |
 | `09_esquema_lance_cerco.R` | independiente | Esquema de un lance de cerco y algoritmo de identificación (giro, velocidad y duración) sobre una marea de ejemplo |
-| `10_exportar_grilla.R` | 03 | Grilla a la resolución elegida con C-square y CFG, exportada a GeoPackage |
+| `10_exportar_shp.R` | 03, 05 y 07 | Exporta a shapefile la grilla de esfuerzo y los caladeros principales (a la resolución elegida, con C-square), el centro de gravedad y la CPUE por celda |
 
 Es mejor abrirlos y correrlos por bloques. Casi todos empiezan con `artes_sel` para elegir uno o varios artes; en los mapas, el arte o la especie se cambian en una variable al principio de cada bloque.
 
 6. Documentos (`docs/`):
    - `taller.Rmd`: presentación (ioslides). Si no se ha corrido el flujo, la ejecuta al compilar.
    - `programa_taller.Rmd`: programa del taller en Word (usa `references.bib` y la plantilla `reference_tnr.docx`).
+
+## Opción: el mismo flujo en Python
+
+La carpeta `python/` tiene los pasos 00–04 traducidos a Python (pandas, geopandas, matplotlib), con la misma lógica, los mismos nombres de columna y los mismos umbrales que los scripts de R. Es opcional: el flujo en R no cambia.
+
+- Lee los mismos datos que R: `data/raw/` (generados con `data/simular_datos.R`) y `data/shp_puertos/`.
+- Escribe sus salidas en **`outputs/python/`**, en formato parquet. No sobrescribe nada de `outputs/`.
+
+| Script | Salida |
+|---|---|
+| `python/01_load_CV.py` | `outputs/python/CV_2021_2024_ZE.parquet` |
+| `python/02_format_CV.py` | `outputs/python/CV_2021_2024_ZE_fmt.parquet` |
+| `python/03_join_CV_NV.py` | `outputs/python/CV_NV_2021_2024_ZE.parquet` y `eflalo_ICES_2021_2024.parquet` |
+| `python/04_effort_grid.py` | `outputs/python/esfuerzo_2021_2024.parquet` |
+
+### Requisitos
+
+- Python ≥ 3.9 (se recomienda 3.11), en un entorno virtual llamado `r-reticulate`.
+- Paquetes: `pandas`, `numpy`, `pyarrow`, `openpyxl`, `geopandas`, `shapely`, `pyproj`, `matplotlib`, `certifi` y `tzdata`. `python/00_paquetes.py` instala los que faltan y descarga la costa de Natural Earth (escala 1:10 M) en `data/naturalearth/`.
+- En Windows, el proyecto en una ruta sin tildes, sin espacios y fuera de OneDrive (por ejemplo `C:/taller/Taller_Cajas_Verdes_2026`). Las rutas con tildes o sincronizadas con OneDrive suelen dar problemas con pip.
+
+### Instalar Python desde RStudio (Windows y Mac)
+
+Una sola vez, desde la consola de R:
+
+```r
+install.packages("reticulate")
+reticulate::install_python(version = "3.11")
+reticulate::virtualenv_create("r-reticulate", version = "3.11")
+reticulate::py_config()   # comprobar: "python" debe apuntar a .../r-reticulate/...
+```
+
+Si el entorno se llama `r-reticulate`, `reticulate` lo encuentra solo y no hace falta configurar nada más. Si `py_config()` muestra otro Python (pasa en Windows con Anaconda instalado o con el acceso directo `python.exe` de la Microsoft Store), hay dos formas de fijarlo:
+
+- *Tools → Global Options → Python → Select…* y elegir el intérprete de `r-reticulate`. Se guarda para las siguientes sesiones.
+- O al empezar cada sesión: `reticulate::use_virtualenv("r-reticulate", required = TRUE)`.
+
+Alternativa si `install_python()` falla (por ejemplo, por permisos en un ordenador corporativo): `reticulate::install_miniconda()` y `reticulate::use_condaenv("r-reticulate", required = TRUE)`. Si hay un virtualenv y un entorno conda con el mismo nombre, se indica cuál con `use_virtualenv()` o `use_condaenv()`.
+
+### Correrlo desde RStudio
+
+1. **Abrir el proyecto** `Taller_Cajas_Verdes_2026.Rproj`. Los scripts usan rutas relativas a la raíz del proyecto (`data/...`, `outputs/...`), igual que los de R.
+
+2. **Correr los scripts en orden**, de dos formas:
+   - **Línea a línea o por bloques:** abrir el `.py` y pulsar `Ctrl + Enter` (`Cmd + Enter` en Mac). RStudio abre la consola de Python dentro de la consola (el prompt cambia de `>` a `>>>`). Los gráficos de matplotlib salen en el panel *Plots*.
+   - **El script entero, desde la consola de R:**
+
+   ```r
+   reticulate::py_run_file("python/00_paquetes.py")
+   reticulate::py_run_file("python/01_load_CV.py")
+   reticulate::py_run_file("python/02_format_CV.py")
+   reticulate::py_run_file("python/03_join_CV_NV.py")
+   reticulate::py_run_file("python/04_effort_grid.py")
+   ```
+
+   Después se puede inspeccionar desde R cualquier objeto creado en Python, por ejemplo `reticulate::py$esfuerzo`.
+
+3. **R y Python en la misma sesión.** RStudio cambia de consola solo según el script desde el que se ejecuta: `Ctrl + Enter` en un `.py` abre la consola de Python (`>>>`) y `Ctrl + Enter` en un `.R` vuelve a la de R (`>`). Los objetos de los dos lenguajes se conservan al cambiar. Solo al escribir directamente en la consola hay que fijarse en cuál está activa: para salir de la de Python a mano se escribe `exit`.
+
+4. **Comparar con R.** El 04 imprime al final las horas de pesca por arte y año, que deben coincidir (salvo redondeo) con `esfuerzo[, sum(horas_pesca), by = .(LE_MET4, ANYO)]` del flujo en R. Desde R se pueden leer las salidas de Python con `arrow::read_parquet("outputs/python/esfuerzo_2021_2024.parquet")`.
 
 ## Con datos reales
 
@@ -107,13 +167,19 @@ Taller_Cajas_Verdes_2026/
 │   ├── 07_centro_gravedad.R
 │   ├── 08_especies_cerco.R
 │   ├── 09_esquema_lance_cerco.R
-│   └── 10_exportar_grilla.R
+│   └── 10_exportar_shp.R
+├── python/                      # opcional: flujo 00-04 en Python
+│   ├── 00_paquetes.py
+│   ├── 01_load_CV.py
+│   ├── 02_format_CV.py
+│   ├── 03_join_CV_NV.py
+│   └── 04_effort_grid.py
 ├── docs/
 │   ├── taller.Rmd               # presentación
 │   ├── programa_taller.Rmd      # programa (Word)
 │   ├── references.bib
 │   └── reference_tnr.docx       # plantilla de Word
-├── outputs/                     # (generado) no se versiona
+├── outputs/                     # (generado) no se versiona; outputs/python/ para el flujo en Python
 └── figs/                        # (generado) no se versiona
 ```
 
@@ -140,13 +206,13 @@ Taller_Cajas_Verdes_2026/
 |---|---|---|
 | DRB | RASTRA | 0.1–1.0 |
 | HMD | DRAGAS MECANIZADAS (HIDRÁULICAS...) | 1.5–2.5 |
-| FPO | NASAS, TRAMPAS | 0.1–0.3 |
+| FPO | NASAS, TRAMPAS | 0.1–3.0 |
 | GNS | REDES DE ENMALLE DE FONDO (CALADAS) | 0.1–2.1 |
 | GTR | TRASMALLOS | 0.1–2.1 |
 | LLS | PALANGRES CALADOS | 0.1–2.5 |
 | LLSX | PALANGRES (SIN ESPECIFICAR) | 0.1–2.5 |
-| OTB | ARRASTRE | 2.0–4.5 (preliminar) |
-| PS | CERCO | 0.1–1.6 (preliminar) |
+| OTB | ARRASTRE | 2.0–4.0 (preliminar) |
+| PS | CERCO | 0.1–2.0 (preliminar) |
 
 Para trabajar con uno o varios artes, editar `artes_sel` al principio del 04.
 

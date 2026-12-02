@@ -251,7 +251,7 @@ knitr::kable(CV_NV[, .(pings = .N), by = .(ARTE, LE_MET4)][order(-pings)])
 lim <- data.table(
   LE_MET4 = c("DRB", "HMD", "FPO", "GNS", "GTR", "LLS", "LLSX", "OTB", "PS"),
   v_min   = c(0.1,   1.5,   0.1,   0.1,   0.1,   0.1,   0.1,    2.0,   0.1),
-  v_max   = c(1.0,   2.5,   0.3,   2.1,   2.1,   2.5,   2.5,    4.5,   1.6))
+  v_max   = c(1.0,   2.5,   3.0,   2.1,   2.1,   2.5,   2.5,    4.0,   2.0))
 ggplot(CV_NV[EN_PUERTO == 0 & SI_SPCA < 12], aes(SI_SPCA)) +
   geom_histogram(binwidth = 0.2) +
   geom_vline(data = lim, aes(xintercept = v_min), colour = "red", linetype = 2) +
@@ -261,7 +261,7 @@ ggplot(CV_NV[EN_PUERTO == 0 & SI_SPCA < 12], aes(SI_SPCA)) +
   theme_bw()
 ```
 
-OTB (2.0–4.5) y PS (0.1–1.6): umbrales preliminares.
+OTB (2.0–4.0) y PS (0.1–2.0): umbrales preliminares.
 
 ## `04_effort_grid.R`: selección de artes y estado de pesca
 
@@ -274,7 +274,7 @@ CV_fil <- CV_NV[
   (LE_MET4 == "DRB"  & SI_SPCA >= 0.1 & SI_SPCA <= 1.0) |
   (LE_MET4 == "HMD"  & SI_SPCA >= 1.5 & SI_SPCA <= 2.5) |
   ...
-  (LE_MET4 == "PS"   & SI_SPCA >= 0.1 & SI_SPCA <= 1.6)
+  (LE_MET4 == "PS"   & SI_SPCA >= 0.1 & SI_SPCA <= 2.0)
 ]
 ```
 
@@ -321,7 +321,7 @@ ggplot(acum, aes(lon_cel, lat_cel, fill = horas_pesca)) +
 - `ejercicios/07_centro_gravedad.R`: centro de gravedad del esfuerzo por arte y año
 - `ejercicios/08_especies_cerco.R`: composición de la captura del cerco y distribución espacio-temporal de las especies acompañantes (reparto de la captura entre pings, como `splitAmongPings` de VMStools)
 - `ejercicios/09_esquema_lance_cerco.R`: esquema de un lance de cerco y algoritmo de identificación (giro, velocidad y duración)
-- `ejercicios/10_exportar_grilla.R`: grilla a la resolución elegida con C-square y CFG, exportada a GeoPackage
+- `ejercicios/10_exportar_shp.R`: exporta a shapefile la grilla de esfuerzo y los caladeros principales (resolución elegida, C-square), el centro de gravedad y la CPUE por celda
 
 Correr por bloques; el arte o la especie se cambian en una variable al principio de cada bloque.
 

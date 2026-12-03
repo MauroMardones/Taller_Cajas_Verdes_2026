@@ -17,7 +17,8 @@ library(dplyr)
 library(ggplot2)
 
 # CV_all debe estar cargado desde 01_load_CV.R
-# o bien leer desde .fst:  CV_all <- fst::read_fst("outputs/CV_2021_2024_ZE.fst", as.data.table = TRUE)
+# o bien leer desde .fst:  
+CV_all <- fst::read_fst("outputs/CV_2021_2024_ZE.fst", as.data.table = TRUE)
 
 # --- 1. Renombrar columna con caracteres especiales -------------------------
 en_puerto_col <- grep("PUERTO|puerto", names(CV_all), value = TRUE)
@@ -43,7 +44,7 @@ puertos <- puertos %>%
   st_convex_hull()     # envolvente convexa
 
 # Comprobar un puerto
-ggplot() + geom_sf(data = puertos[puertos$Nombre == "Puerto de Isla Cristina", ], fill = "black")
+ggplot() + geom_sf(data = puertos, fill = "black")
 
 # Pings como puntos sf (solo las coordenadas, para no duplicar toda la tabla)
 pts <- st_as_sf(CV_all[, .(LONGITUD, LATITUD)], coords = c("LONGITUD", "LATITUD"), crs = 4258)

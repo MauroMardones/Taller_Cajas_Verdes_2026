@@ -147,7 +147,7 @@ message(sprintf("Pings en estado de pesca: %s", format(nrow(CV_fil), big.mark = 
 # Umbral elegido a partir del histograma de Δt de los datos reales (HUMUH):
 # >30 min = 0.4 % de los intervalos, pero 8 % de las horas.
 # =============================================================================
-dt_max_min <- 30   # minutos
+dt_max_min <- 30   # minutos decisioon analista
 
 message(sprintf("Pings con Δt > %s min: %s (%.1f h que no se cuentan como esfuerzo)",
                 dt_max_min,

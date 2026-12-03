@@ -23,8 +23,8 @@ dir.create("figs", showWarnings = FALSE)
 #   LLSX: PAC (SWA) · OTB: HKE (DPS, CTC) · PS: PIL (ANE, MAC)
 #   DRB: SVE (DON) · HMD: SVE (DON)
 arte_sel    <- "OTB"
-especie_sel <- "HKE"              # código FAO; una o varias
-# especie_sel <- c("HKE", "DPS")
+#especie_sel <- "HKE"              # código FAO; una o varias
+especie_sel <- c("HKE", "DPS")
 
 # Etiqueta para los nombres de fichero (p. ej. "HKE" o "HKE-DPS")
 esp_tag <- paste(especie_sel, collapse = "-")

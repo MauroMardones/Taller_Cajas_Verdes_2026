@@ -12,7 +12,7 @@ CV_NV <- read_fst("outputs/CV_NV_2021_2024_ZE.fst", as.data.table = TRUE)
 
 # --- 1. Estructura -----------------------------------------------------------
 dim(CV_NV)
-str(CV_NV)
+glimpse(CV_NV)
 CV_NV[, .(desde = min(SI_TIMESTAMP), hasta = max(SI_TIMESTAMP))]
 
 # --- 2. Qué se pierde en el cruce (inner join) -------------------------------
@@ -77,7 +77,7 @@ CV_NV[, .(n_artes = uniqueN(LE_MET4)), by = VE_REF][, .N, by = n_artes]
 
 # Barcos de una flota y mareas (barco-día con nota de venta) de cada año.
 # 0 = el barco no operó con ese arte ese año. Cambia la flota y vuelve a correr
-flota_sel <- "DRB"
+flota_sel <- "HMD"
 # Mismos barcos, mareas por mes (filas: barco y año; columnas: meses 1-12)
 dcast(CV_NV[LE_MET4 == flota_sel,
             .(mareas = uniqueN(FT_REF)),

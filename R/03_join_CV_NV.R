@@ -7,7 +7,7 @@ library(data.table)
 library(readxl)
 
 # CV_all debe estar en memoria desde 02_format_CV.R o leer
-CV_all <- fst::read_fst("outputs/CV_2021_2024_ZE_fmt.fst", as.data.table = TRUE)
+# CV_all <- fst::read_fst("outputs/CV_2021_2024_ZE_fmt.fst", as.data.table = TRUE)
 
 # --- Ficheros de entrada -----------------------------------------------------
 # Se leen TODOS los .xlsx de la carpeta, sin importar cómo se llamen.

@@ -22,7 +22,7 @@ lon_min <- -8; lon_max <- -5
 # Lo que importa es el contenido: separador ";" y estas columnas:
 #   FECHA;HORA;CFPO;VELOCIDAD;LATITUD;LONGITUD;RUMBO;¿EN PUERTO?
 # El año se obtiene de la columna FECHA, no del nombre del fichero.
-path_cv <- "data/raw/cajas_verdes"
+path_cv <- "data/real/cajas_verdes"
 anyos   <- 2021:2024
 
 ficheros_cv <- list.files(path_cv, pattern = "\\.csv$", full.names = TRUE)
